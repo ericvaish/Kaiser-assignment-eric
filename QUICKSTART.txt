@@ -1,0 +1,114 @@
+HEALTHCARE SCHEDULER - QUICK START GUIDE
+========================================
+
+This is a solution for optimizing post-surgery home care provider scheduling
+and routing using OR-Tools VRPTW optimization and ML predictions.
+
+
+PREREQUISITES
+-------------
+- Docker and Docker Compose
+- Node.js 18+ and pnpm (for frontend development)
+- Python 3.11+ (for backend development)
+
+
+QUICK START (Docker)
+--------------------
+1. Start all services:
+   
+   docker-compose up -d postgres redis mlflow backend celery-worker frontend
+
+2. Open the application:
+   
+   - Frontend: http://localhost:3000
+   - API Docs: http://localhost:8000/docs
+   - MLflow:   http://localhost:5001
+
+3. The database will be automatically seeded with demo data.
+
+
+TESTING THE OPTIMIZER
+---------------------
+1. Open API docs at http://localhost:8000/docs
+
+2. Create a schedule optimization request:
+   POST /api/v1/schedules/generate
+   Body: { "date": "2025-11-26" }  (use tomorrow's date)
+
+3. View the optimized schedule:
+   GET /api/v1/schedules/2025-11-26
+
+
+OPTIONAL: OSRM ROUTING
+----------------------
+For real driving directions instead of Haversine estimates:
+
+1. Download and process OpenStreetMap data:
+   
+   cd osrm-data
+   chmod +x setup.sh
+   ./setup.sh
+
+2. Start OSRM service:
+   
+   docker-compose --profile with-osrm up -d osrm
+
+
+PROJECT STRUCTURE
+-----------------
+healthcare-scheduler/
+├── backend/                 # FastAPI + Python
+│   ├── app/
+│   │   ├── api/            # REST endpoints
+│   │   ├── core/           # Config, database
+│   │   ├── models/         # SQLAlchemy models
+│   │   ├── services/       # Business logic
+│   │   │   ├── optimizer.py    # OR-Tools VRPTW
+│   │   │   ├── routing.py      # OSRM client
+│   │   │   └── ml_predictor.py # ML models
+│   │   └── tasks/          # Celery tasks
+│   └── tests/              # Pytest tests
+├── frontend/               # React + Vite
+│   └── src/
+│       ├── App.jsx         # Main component
+│       └── services/       # API client
+├── osrm-data/              # OSRM setup scripts
+└── docker-compose.yml      # Container orchestration
+
+
+KEY TECHNOLOGIES
+----------------
+- Optimization:  Google OR-Tools (VRPTW solver)
+- Backend:       FastAPI, PostgreSQL, Redis, Celery
+- ML:            Scikit-learn, XGBoost, MLflow
+- Routing:       OSRM (self-hosted, OpenStreetMap)
+- Frontend:      React, Vite, Leaflet.js
+- Containers:    Docker Compose
+
+
+CONSTRAINTS IMPLEMENTED
+-----------------------
+1. Max 5 encounters per provider per day
+2. Skill matching (PT, RN, ST, OT)
+3. Variable encounter durations
+4. Patient time window preferences
+5. Provider shift hours
+
+
+API ENDPOINTS
+-------------
+Scheduling:
+  POST /api/v1/schedules/generate  - Optimize schedule
+  GET  /api/v1/schedules/{date}    - Get daily schedule
+
+Providers:
+  GET  /api/v1/providers           - List providers
+  GET  /api/v1/providers/{id}/route/{date} - Get route
+
+Events:
+  POST /api/v1/events/cancellation - Report cancellation
+  POST /api/v1/events/new-request  - New encounter request
+
+Predictions:
+  GET  /api/v1/predictions/cancellation/{id} - Cancellation risk
+
